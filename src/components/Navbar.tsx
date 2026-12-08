@@ -1,5 +1,5 @@
 import { Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface NavbarProps {
   onBookClick: () => void;
@@ -15,25 +15,52 @@ const NAV_LINKS = [
 
 export function Navbar({ onBookClick }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 40);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 h-16 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-stone-200/80">
+    <header
+      className={`fixed top-0 inset-x-0 z-40 h-16 transition-all duration-300 ${
+        scrolled
+          ? 'bg-[#FAF8F5]/92 backdrop-blur-xl border-b border-stone-200/80 shadow-[0_4px_24px_rgba(20,16,12,0.06)]'
+          : 'bg-stone-950/35 backdrop-blur-md border-b border-white/10'
+      }`}
+    >
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-8">
         {/* Zone 1: Brand Wordmark */}
         <a
           href="#top"
-          className="font-display text-2xl font-bold tracking-tight text-stone-900 whitespace-nowrap shrink-0"
+          className={`font-display text-2xl font-bold tracking-tight whitespace-nowrap shrink-0 transition-colors ${
+            scrolled ? 'text-stone-900' : 'text-white'
+          }`}
         >
           הצימר במגדלים
         </a>
 
-        {/* Zone 2: Concise Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-stone-600" aria-label="ניווט ראשי">
+        {/* Zone 2: Concise Single-Line Navigation Links */}
+        <nav
+          className={`hidden lg:flex items-center gap-7 text-sm font-medium transition-colors ${
+            scrolled ? 'text-stone-600' : 'text-stone-200'
+          }`}
+          aria-label="ניווט ראשי"
+        >
           {NAV_LINKS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="hover:text-stone-900 transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-[#8C6D46]"
+              className={`transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent ${
+                scrolled
+                  ? 'hover:text-stone-900 hover:border-[#8C6D46]'
+                  : 'hover:text-white hover:border-[#E4CFAF]'
+              }`}
             >
               {item.label}
             </a>
@@ -41,19 +68,28 @@ export function Navbar({ onBookClick }: NavbarProps) {
         </nav>
 
         {/* Zone 3: Single Primary CTA + Mobile Toggle */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onBookClick}
-            className="px-4 py-2 bg-[#8C6D46] hover:bg-[#725736] text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className={`px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+              scrolled
+                ? 'bg-[#8C6D46] hover:bg-[#725736] text-white'
+                : 'bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-sm'
+            }`}
           >
-            בדיקת זמינות והזמנה
+            <span className="sm:hidden">להזמנה</span>
+            <span className="hidden sm:inline">בדיקת זמינות</span>
           </button>
 
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="lg:hidden p-2.5 text-stone-700 hover:text-stone-900 rounded-lg border border-stone-200 bg-white"
+            className={`lg:hidden p-2.5 rounded-lg border transition-colors cursor-pointer ${
+              scrolled
+                ? 'text-stone-700 hover:text-stone-900 border-stone-200 bg-white'
+                : 'text-white hover:bg-white/10 border-white/20 bg-stone-950/40'
+            }`}
             aria-label={mobileOpen ? 'סגור תפריט' : 'פתח תפריט'}
             aria-expanded={mobileOpen}
           >
@@ -64,7 +100,7 @@ export function Navbar({ onBookClick }: NavbarProps) {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden bg-[#FAF8F5] border-b border-stone-200 px-6 py-5 space-y-3 shadow-sm">
+        <div className="lg:hidden bg-[#FAF8F5] border-b border-stone-200 px-6 py-5 space-y-3 shadow-lg">
           <nav className="flex flex-col gap-3">
             {NAV_LINKS.map((item) => (
               <a
@@ -84,14 +120,14 @@ export function Navbar({ onBookClick }: NavbarProps) {
               שאלות נפוצות
             </a>
           </nav>
-          <div className="pt-3 border-t border-stone-200 flex items-center justify-end">
+          <div className="pt-3 border-t border-stone-200">
             <button
               type="button"
               onClick={() => {
                 setMobileOpen(false);
                 onBookClick();
               }}
-              className="w-full py-2.5 bg-[#8C6D46] text-white text-sm font-medium rounded-lg"
+              className="w-full py-2.5 bg-[#8C6D46] text-white text-sm font-medium rounded-lg cursor-pointer"
             >
               להזמנה ובדיקת זמינות
             </button>

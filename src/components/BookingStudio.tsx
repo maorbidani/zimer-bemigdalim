@@ -11,6 +11,7 @@ import {
   Smartphone,
   Ticket,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { createGuestBooking } from '../services/firestoreService';
 import { AvailabilityDay, PaymentMethod, SiteContent } from '../types';
@@ -277,7 +278,7 @@ export function BookingStudio({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Interactive RTL Calendar Panel */}
-        <div className="lg:col-span-7 bg-white border border-stone-200 rounded-2xl p-5 sm:p-8">
+        <div className="lg:col-span-7 bg-white border border-stone-200 rounded-2xl p-5 sm:p-8 shadow-[0_14px_40px_rgba(20,16,12,0.04)]">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2">
               <Calendar className="w-5 h-5 text-[#8C6D46]" />
@@ -405,7 +406,7 @@ export function BookingStudio({
         </div>
 
         {/* Right Side: Live Reservation & Checkout Panel */}
-        <div className="lg:col-span-5 bg-white border border-stone-200 rounded-2xl p-6 sm:p-8 space-y-6">
+        <div className="lg:col-span-5 bg-white border border-stone-200 rounded-2xl p-6 sm:p-8 space-y-6 shadow-[0_14px_40px_rgba(20,16,12,0.05)]">
           {/* Step Progress Bar (when not confirmed) */}
           {step !== 'confirmed' && (
             <div className="flex items-center justify-between text-xs font-medium text-stone-500 pb-4 border-b border-stone-200">
@@ -419,6 +420,14 @@ export function BookingStudio({
             </div>
           )}
 
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={step}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            >
           {/* STEP 1: DATES & EXTRAS */}
           {step === 'dates' && (
             <div className="space-y-6">
@@ -882,6 +891,8 @@ export function BookingStudio({
               </div>
             </div>
           )}
+            </motion.div>
+          </AnimatePresence>
 
           {/* Trust bar */}
           <div className="pt-4 border-t border-stone-200 flex items-center gap-2 text-xs text-stone-500">

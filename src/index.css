@@ -4,11 +4,12 @@
   html {
     scroll-behavior: smooth;
     font-family: 'Heebo', system-ui, -apple-system, sans-serif;
+    background-color: #FAF8F5;
+    color: #1C1917;
   }
 
   h1, h2, .font-display {
     font-family: 'Frank Ruhl Libre', Georgia, serif;
-    text-wrap: balance;
   }
 
   .font-mono-num {
@@ -24,6 +25,16 @@
     outline: 2px solid #8C6D46;
     outline-offset: 2px;
   }
+}
+
+.luxury-hairline {
+  background-image: linear-gradient(
+    to left,
+    transparent,
+    rgba(198, 162, 115, 0.4),
+    transparent
+  );
+  height: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
