@@ -1,0 +1,6 @@
+{
+  "name": "הצימר במגדלים",
+  "description": "סוויטת בוטיק פרטית לזוגות ביישוב מגדלים בשומרון — 500 מ״ר של שלווה, בריכה מחוממת עם גג חשמלי, ג׳קוזי ונוף פנורמי להר הסרטבה.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

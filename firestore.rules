@@ -1,0 +1,223 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny all unspecified paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'm0533113505@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidSiteContent(data) {
+      return data.keys().hasAll([
+        'heroTitle', 'heroSubtitle', 'heroCtaText', 'aboutTitle', 'aboutBody',
+        'midweekNight', 'weekendNight', 'holidayNight', 'hourlyRateLabel',
+        'checkInTime', 'checkOutTime', 'shabbatCheckOut', 'vouchersNote',
+        'phone', 'whatsapp', 'address', 'wazeUrl', 'mapsUrl', 'instagramHandle',
+        'facilities', 'extras', 'attractions', 'faqs', 'termsText', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'heroTitle', 'heroSubtitle', 'heroCtaText', 'aboutTitle', 'aboutBody',
+        'midweekNight', 'weekendNight', 'holidayNight', 'hourlyRateLabel',
+        'checkInTime', 'checkOutTime', 'shabbatCheckOut', 'vouchersNote',
+        'phone', 'whatsapp', 'address', 'wazeUrl', 'mapsUrl', 'instagramHandle',
+        'facilities', 'extras', 'attractions', 'faqs', 'termsText', 'updatedAt'
+      ]) &&
+      data.heroTitle is string && data.heroTitle.size() >= 2 && data.heroTitle.size() <= 120 &&
+      data.heroSubtitle is string && data.heroSubtitle.size() >= 2 && data.heroSubtitle.size() <= 400 &&
+      data.heroCtaText is string && data.heroCtaText.size() >= 2 && data.heroCtaText.size() <= 60 &&
+      data.aboutTitle is string && data.aboutTitle.size() >= 2 && data.aboutTitle.size() <= 120 &&
+      data.aboutBody is string && data.aboutBody.size() >= 10 && data.aboutBody.size() <= 2000 &&
+      data.midweekNight is number && data.midweekNight >= 100 && data.midweekNight <= 20000 &&
+      data.weekendNight is number && data.weekendNight >= 100 && data.weekendNight <= 20000 &&
+      data.holidayNight is number && data.holidayNight >= 100 && data.holidayNight <= 20000 &&
+      data.hourlyRateLabel is string && data.hourlyRateLabel.size() <= 200 &&
+      data.checkInTime is string && data.checkInTime.size() <= 40 &&
+      data.checkOutTime is string && data.checkOutTime.size() <= 80 &&
+      data.shabbatCheckOut is string && data.shabbatCheckOut.size() <= 120 &&
+      data.vouchersNote is string && data.vouchersNote.size() <= 500 &&
+      data.phone is string && data.phone.size() <= 30 &&
+      data.whatsapp is string && data.whatsapp.size() <= 30 &&
+      data.address is string && data.address.size() <= 160 &&
+      data.wazeUrl is string && data.wazeUrl.size() <= 300 &&
+      data.mapsUrl is string && data.mapsUrl.size() <= 300 &&
+      data.instagramHandle is string && data.instagramHandle.size() <= 80 &&
+      data.facilities is list && data.facilities.size() <= 30 &&
+      (data.facilities.size() == 0 || data.facilities[0] is string) &&
+      data.extras is list && data.extras.size() <= 12 &&
+      (data.extras.size() == 0 || data.extras[0] is map) &&
+      data.attractions is list && data.attractions.size() <= 12 &&
+      (data.attractions.size() == 0 || data.attractions[0] is map) &&
+      data.faqs is list && data.faqs.size() <= 20 &&
+      (data.faqs.size() == 0 || data.faqs[0] is map) &&
+      data.termsText is string && data.termsText.size() <= 8000 &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidAvailabilityDay(data, dateId) {
+      return data.keys().hasAll(['date', 'status', 'updatedAt']) &&
+        data.keys().hasOnly(['date', 'status', 'customPrice', 'label', 'bookingId', 'updatedAt']) &&
+        isValidDateStr(data.date) &&
+        data.date == dateId &&
+        data.status in ['booked', 'blocked', 'custom_price'] &&
+        (!('customPrice' in data) || (data.customPrice is number && data.customPrice >= 100 && data.customPrice <= 20000)) &&
+        (!('label' in data) || (data.label is string && data.label.size() <= 80)) &&
+        (!('bookingId' in data) || (data.bookingId is string && data.bookingId.size() <= 128)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+        'bookingCode', 'guestName', 'guestPhone', 'guestEmail', 'guestNotes',
+        'checkIn', 'checkOut', 'nights', 'selectedExtras', 'paymentMethod',
+        'cardLast4', 'totalPrice', 'status', 'ownerNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'bookingCode', 'guestName', 'guestPhone', 'guestEmail', 'guestNotes',
+        'checkIn', 'checkOut', 'nights', 'selectedExtras', 'paymentMethod',
+        'cardLast4', 'totalPrice', 'status', 'ownerNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.bookingCode is string && data.bookingCode.size() >= 4 && data.bookingCode.size() <= 24 &&
+      data.guestName is string && data.guestName.size() >= 2 && data.guestName.size() <= 80 &&
+      data.guestPhone is string && data.guestPhone.size() >= 7 && data.guestPhone.size() <= 24 &&
+      data.guestEmail is string && data.guestEmail.size() <= 120 &&
+      data.guestNotes is string && data.guestNotes.size() <= 600 &&
+      isValidDateStr(data.checkIn) &&
+      isValidDateStr(data.checkOut) &&
+      data.nights is number && data.nights >= 1 && data.nights <= 30 &&
+      data.selectedExtras is list && data.selectedExtras.size() <= 10 &&
+      (data.selectedExtras.size() == 0 || data.selectedExtras[0] is string) &&
+      data.paymentMethod in ['credit_card', 'google_pay', 'voucher_miluim', 'phone_coordination'] &&
+      data.cardLast4 is string && data.cardLast4.size() <= 4 &&
+      data.totalPrice is number && data.totalPrice >= 100 && data.totalPrice <= 50000 &&
+      data.status in ['pending', 'confirmed', 'cancelled'] &&
+      data.ownerNotes is string && data.ownerNotes.size() <= 600 &&
+      data.createdAt is timestamp &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+        'authorName', 'stayDateLabel', 'rating', 'quote', 'highlight', 'approved', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'authorName', 'stayDateLabel', 'rating', 'quote', 'highlight', 'approved', 'createdAt', 'updatedAt'
+      ]) &&
+      data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60 &&
+      data.stayDateLabel is string && data.stayDateLabel.size() <= 40 &&
+      data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+      data.quote is string && data.quote.size() >= 5 && data.quote.size() <= 1000 &&
+      data.highlight is string && data.highlight.size() <= 60 &&
+      data.approved is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'displayName', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'addedBy', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+        data.addedBy is string && data.addedBy.size() <= 128 &&
+        data.createdAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Connection check doc
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Public site CMS content (owner editable)
+    match /siteContent/{docId} {
+      allow get: if docId == 'main';
+      allow create, update: if docId == 'main' && isAdmin() && isValidSiteContent(incoming());
+    }
+
+    // Public non-PII availability calendar
+    match /availability/{dateId} {
+      allow get: if isValidDateStr(dateId);
+      allow list: if true;
+      allow create: if isValidDateStr(dateId) && isAdmin() && isValidAvailabilityDay(incoming(), dateId);
+      allow update: if isValidDateStr(dateId) && isAdmin() && isValidAvailabilityDay(incoming(), dateId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'customPrice', 'label', 'bookingId', 'updatedAt']);
+      allow delete: if isValidDateStr(dateId) && isAdmin();
+    }
+
+    // PII-protected Guest Bookings
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(bookingId) &&
+        isValidBooking(incoming()) &&
+        incoming().createdAt == request.time &&
+        (
+          (incoming().status == 'pending' && incoming().ownerNotes == '') ||
+          isAdmin()
+        );
+      allow update: if isValidId(bookingId) &&
+        isAdmin() &&
+        isValidBooking(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ownerNotes', 'updatedAt', 'totalPrice', 'checkIn', 'checkOut', 'nights']);
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // Guest Reviews (moderated)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().approved == true || isAdmin());
+      allow list: if existing().approved == true || isAdmin();
+      allow create: if isValidId(reviewId) &&
+        isValidReview(incoming()) &&
+        incoming().createdAt == request.time &&
+        (incoming().approved == false || isAdmin());
+      allow update: if isValidId(reviewId) &&
+        isAdmin() &&
+        isValidReview(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'stayDateLabel', 'rating', 'quote', 'highlight', 'approved', 'updatedAt']);
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // Owner Admin Access List
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdmin(incoming());
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+  }
+}
